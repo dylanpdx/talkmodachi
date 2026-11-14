@@ -5,6 +5,7 @@ from flask_cors import CORS
 import newSongConverter
 import pykakasi
 from miitomo import ttsMiitomo
+from ttsCommands import formatCommand
 
 if __name__ != '__main__':
     citra.CITRA_PORT = utils.findFreePort()
@@ -172,6 +173,7 @@ def text_to_speech():
     if data['eng'] in ["tl","tc"]:
         return ttsCitra(text,data['lang'],pitch,speed,quality,tone,accent,intonation)
     elif data['eng'] == "mt":
+        text = text.replace("!","!"+formatCommand("eos",1)) # fix for #24
         return ttsMiitomo(text,data['lang'],pitch,speed,quality,tone,accent,intonation)
     else:
         return jsonify({'error': 'unknown engine'}), 400
