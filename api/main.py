@@ -1,17 +1,18 @@
-from flask import Flask, request, jsonify, send_file
+from flask import Flask, request, jsonify, send_file, send_from_directory
 from io import BytesIO
 import citra,utils
 from flask_cors import CORS
 import newSongConverter
 import pykakasi
 from miitomo import ttsMiitomo
+from ttsCommands import formatCommand
 
 if __name__ != '__main__':
     citra.CITRA_PORT = utils.findFreePort()
 
 import tts
 
-app = Flask(__name__)
+app = Flask(__name__,static_folder="web/",static_url_path="")
 CORS(app)
 
 def langToId(lang):
@@ -172,9 +173,14 @@ def text_to_speech():
     if data['eng'] in ["tl","tc"]:
         return ttsCitra(text,data['lang'],pitch,speed,quality,tone,accent,intonation)
     elif data['eng'] == "mt":
+        text = text.replace("!","!"+formatCommand("eos",1)) # fix for #24
         return ttsMiitomo(text,data['lang'],pitch,speed,quality,tone,accent,intonation)
     else:
         return jsonify({'error': 'unknown engine'}), 400
+
+@app.route('/sing/', methods=['GET'])
+def sing_web():
+    return send_from_directory("web/sing",'index.html')
 
 if __name__ == '__main__':
     # Run the Flask app
