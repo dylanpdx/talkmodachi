@@ -15,18 +15,20 @@ def command_setVoicePitch(pitchSetting):
 def command_setVoiceQuality(qualitySetting):
     return formatCommandP(5, qualitySetting)
 
-def command_setSingPitch(offset,pitchInHz): # the format is mrk=XXYYYYY; X = offset, y=pitch
-    if offset < 0 or offset > 99:
-        raise ValueError("Offset must be between 0 and 99")
-    offset = int(offset)*100000
-    pitchInHz = int(pitchInHz)+offset
-    return formatCommandP(2, pitchInHz)
+def command_setSingPitch(delayTicks,pitchInHz): # the format is mrk=2DDDHHHH; D = delay, H = hz
+    delayTicks = int(delayTicks)
+    pitchInHz = int(pitchInHz)
+    if delayTicks < 0 or delayTicks > 999:
+        raise ValueError("Delay must be between 0 and 999")
+    if pitchInHz < 0 or pitchInHz > 9999:
+        raise ValueError("Pitch must be between 0 and 9999")
+    return formatCommandP(2, delayTicks*10000 + pitchInHz)
 
 def command_setAccent(accent):
     return formatCommandP(6, accent)
 
-def command_setPitchSmoothing(smoothing):
-    return formatCommandP(7, smoothing)
+def command_setPitchSmoothing(smoothingMs):
+    return formatCommandP(7, smoothingMs)
 
 def command_setBeatSize(bsize):
     return formatCommandP(10, bsize)
@@ -48,6 +50,12 @@ def command_setEchoDelay(ed):
 
 def command_createPause(length):
     return formatCommand("pause",0) + formatCommandP(21,length)
+
+
+VOICEVOLS = {'useng': 80, 'eueng': 81, 'fr': 89, 'de': 81, 'it': 85, 'es': 83} # from 0x0x8bf9a4 in US, may be different for other region ROMs?
+
+def generateFillerWord(lang='useng'):
+    return formatCommand("vol",0) + command_setNextWordLength(1) + " e" + formatCommand("vol",VOICEVOLS.get(lang, 80))
 
 def command_setChorusVoice(voice, ratio):
     if voice == 0:
