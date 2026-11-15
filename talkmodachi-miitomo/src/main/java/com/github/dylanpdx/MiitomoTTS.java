@@ -4,6 +4,9 @@ import com.github.unidbg.AndroidEmulator;
 import com.github.unidbg.Emulator;
 import com.github.unidbg.Module;
 import com.github.unidbg.arm.ArmSvc;
+import com.github.unidbg.arm.backend.Backend;
+import com.github.unidbg.arm.backend.CodeHook;
+import com.github.unidbg.arm.backend.UnHook;
 import com.github.unidbg.arm.backend.Unicorn2Factory;
 import com.github.unidbg.arm.context.Arm32RegisterContext;
 import com.github.unidbg.linux.android.AndroidEmulatorBuilder;
@@ -32,9 +35,10 @@ public final class MiitomoTTS implements AutoCloseable {
     private static final int NTTSMiiVoicePlay_VPARAMS = 0x108c;
     private static final int NTTSMiiVoicePlay_OutStruct_SAMPLE_RATE = 0x1fc; // offset
     private static final int NTTSMiiVoicePlay_OutStruct_SoundOutputFunc = 0x264;
+    private static final long CALLOC_FIX_LOC = 0x0006b028 - BASE; // this offset is under the vocalizer lib
     // from 0x019f2d1c, gotten by FUN_01081c5c, which calls ve_ttsResourceLoad
     public enum Lang {
-        //JP("jp", 0, 0),
+        JP("jp", 0, 0),
         USENG("useng", 1, 1),
         EUENG("eueng", 2, 1),
         FR("fr", 2, 2),
@@ -83,8 +87,36 @@ public final class MiitomoTTS implements AutoCloseable {
         emulator.getMemory().setLibraryResolver(new AndroidResolver(23));
 
         VM vm = emulator.createDalvikVM(apk);
-        vm.loadLibrary("NuanceVocalizer", false);
+        Module tts = vm.loadLibrary("NuanceVocalizer", false).getModule();
+        fixTtsCalloc(tts);
         cocos2dcpp = vm.loadLibrary("cocos2dcpp", false).getModule();
+    }
+
+    private void fixTtsCalloc(Module vocalizerLib) { // idk why but calloc was not actually clearing memory, which breaks language loading under vocalizer.so 0x001ee714; possible bug for unidbg?
+        long blx = vocalizerLib.base + CALLOC_FIX_LOC;
+        long ret = blx+0x4;
+        emulator.getBackend().hook_add_new(new CodeHook() {
+            private long clrSize;
+
+            @Override
+            public void hook(Backend backend, long address, int size, Object user) {
+                Arm32RegisterContext ctx = emulator.getContext();
+                if (address == blx) {// before this call all regs are intact so save them!
+                    clrSize = (long) ctx.getR1Int() * ctx.getR2Int(); // r1 = object count, r2 = object size
+                } else if (address == ret) { // where we actually need to clear stuff
+                    UnidbgPointer p = ctx.getR0Pointer();
+                    if (p != null && clrSize > 0) { // this shouldn't really be an issue
+                        p.clear(clrSize);
+                    }
+                    clrSize = 0;
+                }
+            }
+
+            @Override
+            public void onAttach(UnHook unHook) {}
+            @Override
+            public void detach() {}
+        }, blx, ret, null);
     }
 
     public void init(Lang language, String resourcePath) throws Exception {

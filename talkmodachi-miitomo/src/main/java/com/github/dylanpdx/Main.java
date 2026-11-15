@@ -5,6 +5,7 @@ import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -25,7 +26,7 @@ public class Main {
         if (args.length > 1)
             filename = args[1];
         if (args.length > 2)
-            text = args[2];
+            text = args[2].equals("-") ? new String(System.in.readAllBytes(), StandardCharsets.UTF_8) : args[2];
         if (args.length > 3)
             pitch = Integer.parseInt(args[3]);
         if (args.length > 4)
@@ -60,7 +61,8 @@ public class Main {
     private static void writeWav(File out, byte[] pcm, int sampleRate) throws IOException {
         InputStream b_in = new ByteArrayInputStream(pcm);
         AudioFormat format = new AudioFormat(sampleRate, 16, 1, true, false);
-        AudioInputStream stream = new AudioInputStream(b_in, format,pcm.length);
+        var frameSize = format.getFrameSize();
+        AudioInputStream stream = new AudioInputStream(b_in, format, pcm.length / frameSize);
         AudioSystem.write(stream, AudioFileFormat.Type.WAVE, out);
     }
 }

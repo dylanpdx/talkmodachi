@@ -17,7 +17,7 @@ const otherSitesDialog = document.getElementById('otherSitesDialog');
 const supportedLangs={ // must be kept in sync with the python ver
     "tl":['useng', 'eueng', 'es', 'de', 'fr', 'it', 'kr'],
     "tc":["jp"],
-    "mt":['useng', 'eueng', 'es', 'de', 'fr', 'it', 'kr', 'cafr', 'mxes', 'nl', 'ru', 'pt', 'ptbr'],
+    "mt":['useng', 'eueng', 'es', 'de', 'fr', 'it', 'kr', 'jp', 'cafr', 'mxes', 'nl', 'ru', 'pt', 'ptbr'],
     "ltd":[]
 }
 

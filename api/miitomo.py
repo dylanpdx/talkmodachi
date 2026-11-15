@@ -11,8 +11,9 @@ def ttsMiitomo(text,lang,pitch,speed,quality,tone,accent,intonation):
     fd, out_path = tempfile.mkstemp(suffix=".wav")
     os.close(fd)
     try:
-        res = subprocess.run(["java","-jar",jarname,lang,out_path,text,
-                              str(pitch),str(speed),str(quality),str(tone),str(accent),str(intonation)],timeout=30,cwd="/app")
+        # feed in utf8 text to avoid corrupted data
+        res = subprocess.run(["java","-jar",jarname,lang,out_path,"-",
+                              str(pitch),str(speed),str(quality),str(tone),str(accent),str(intonation)], input=text.encode("utf-8"),timeout=30,cwd="/app")
         if res.returncode != 0:
             return jsonify({'error': 'miitomo returned fail'}), 500
 
