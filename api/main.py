@@ -113,7 +113,7 @@ def ttsCitra(text,lang,pitch,speed,quality,tone,accent,intonation):
 supportedLangs={
     "tl":['useng', 'eueng', 'es', 'de', 'fr', 'it', 'kr'],
     "tc":["jp"],
-    "mt":['useng', 'eueng', 'es', 'de', 'fr', 'it', 'kr', 'cafr', 'mxes', 'nl', 'ru', 'pt', 'ptbr'],
+    "mt":['useng', 'eueng', 'es', 'de', 'fr', 'it', 'kr','jp', 'cafr', 'mxes', 'nl', 'ru', 'pt', 'ptbr'],
     "ltd":[]
 }
 

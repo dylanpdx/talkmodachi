@@ -1,8 +1,11 @@
 import ttsCommands
 import utils
 
+addFillers = True # to stretch out the last word; a little hacky
+
 def convertSongToTTS(data):
     bpm = data.get('bpm', 120)
+    lang = data.get('lang', 'useng')
     # sort notes by position
     notes = data.get('notes', [])
     events = data.get('events', [])
@@ -92,7 +95,7 @@ def convertSongToTTS(data):
                     beat=0
                     break
                 print("Note at beat",beat,"with note",event['note'])
-                ttsSong += ttsCommands.command_setSingPitch(beat,event['note'])
+                ttsSong += ttsCommands.command_setSingPitch(int(beat)*10,event['note'])
                 lastNoteBeat = beat
                 beat = newbeat
                 lastNotePosSec = event['posSec']
@@ -103,7 +106,7 @@ def convertSongToTTS(data):
                 #print("Bend at beat",bendBeat,"with note",event['note'])
                 if bendBeat >= 100:
                     raise Exception("Bend exceeds 99 beats when it shouldn't")
-                ttsSong += ttsCommands.command_setSingPitch(bendBeat,event['note'])
+                ttsSong += ttsCommands.command_setSingPitch(int(bendBeat)*10,event['note'])
                 currentEvent = i + 1
             elif event['type'] == 'pause':
                 beat=0
@@ -144,6 +147,8 @@ def convertSongToTTS(data):
                 elif event['name'] == 'eos':
                     if phonetic: # needs to be reset before eos
                         ttsSong += ttsCommands.formatCommand("toi","orth")
+                    if addFillers:
+                        ttsSong += ttsCommands.generateFillerWord(lang)
                     ttsSong += ttsCommands.formatCommand("eos",1)
                     if phonetic: # needs to be reset before eos
                         ttsSong += ttsCommands.formatCommand("toi","nts") # SAMPA
@@ -163,6 +168,9 @@ def convertSongToTTS(data):
     if phonetic: # needs to be reset!
         ttsSong += ttsCommands.formatCommand("toi","orth")
         phonetic = False
-    ttsSong += ttsCommands.formatCommand("pause",5) + ttsCommands.formatCommandP(21,1000)+ttsCommands.formatCommand("eos",1)
+    ttsSong += ttsCommands.formatCommand("pause",5) + ttsCommands.formatCommandP(21,1000)
+    if addFillers:
+        ttsSong += ttsCommands.generateFillerWord(lang)
+    ttsSong += ttsCommands.formatCommand("eos",1)
     print("Converted song to TTS format with", len(songTimeline), "events.")
     return ttsSong
